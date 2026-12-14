@@ -775,7 +775,7 @@
 
     var master = ctx.createGain();
     master.gain.setValueAtTime(0.0001, now);
-    master.gain.linearRampToValueAtTime(0.42, now + 3.0);
+    master.gain.linearRampToValueAtTime(0.165, now + 3.0);
     master.connect(ctx.destination);
     PAD.master = master;
 
@@ -844,13 +844,13 @@
           o.frequency.value = f * Math.pow(2, cents / 1200);
           flA.connect(o.detune); flB.connect(o.detune);
           var ng = ctx.createGain();
-          ng.gain.value = (0.5 + 0.2 * ni) / 3.2;
+          ng.gain.value = (0.5 + 0.2 * ni) / 3.2 / 4;
           o.connect(ng); ng.connect(g); o.start(now);
           PAD.nodes.push(o);
         });
         var sub = ctx.createOscillator();
         sub.type = 'sine'; sub.frequency.value = f / 2;
-        var subG = ctx.createGain(); subG.gain.value = 0.10;
+        var subG = ctx.createGain(); subG.gain.value = 0.025;
         sub.connect(subG); subG.connect(g); sub.start(now);
         PAD.nodes.push(sub);
       });
