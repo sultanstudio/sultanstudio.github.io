@@ -157,6 +157,7 @@
   .embla{overflow:hidden;margin:0 -18px;padding:2px 18px 2px;
     -webkit-mask-image:linear-gradient(90deg,#000 0,#000 86%,rgba(0,0,0,.15) 100%);
     mask-image:linear-gradient(90deg,#000 0,#000 86%,rgba(0,0,0,.15) 100%)}
+  .embla.is-end{-webkit-mask-image:none;mask-image:none}
   .embla__container{display:flex;gap:12px;touch-action:pan-y pinch-zoom}
   .reel{flex:0 0 138px;text-decoration:none;will-change:transform}
   .reel__img{position:relative;display:block;aspect-ratio:9/14;border-radius:20px;overflow:hidden;
@@ -173,15 +174,17 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .reel__handle{display:block;font-size:11.5px;color:var(--muted)}
   .railbar{display:flex;align-items:center;gap:10px;margin-top:12px}
-  .progress{flex:1;height:3px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden}
+  .progress{flex:1;height:3px;border-radius:99px;background:rgba(255,255,255,.13);position:relative;cursor:pointer}
+  .progress::after{content:"";position:absolute;left:0;right:0;top:50%;height:22px;transform:translateY(-50%)}
   .progress span{display:block;height:100%;width:26%;border-radius:99px;will-change:transform;
-    background:linear-gradient(90deg,var(--light),var(--cyan));transition:transform .25s ease}
+    background:linear-gradient(90deg,var(--light),var(--cyan));transition:transform .18s ease,width .2s ease}
   .arrows{display:none;gap:8px}
   .arrows button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);
     background:rgba(255,255,255,.07);color:#dcebff;display:grid;place-items:center;cursor:pointer;
     transition:background .2s ease,transform .2s ease}
   .arrows button:hover{background:rgba(255,255,255,.16)}
   .arrows button:active{transform:scale(.93)}
+  .arrows button:disabled{opacity:.3;cursor:default;pointer-events:none;background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08)}
   .arrows svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
   @media (hover:hover) and (min-width:560px){.arrows{display:flex}}
 
@@ -760,21 +763,88 @@
   /* ---------------- rails ---------------- */
   function rail(rootId, barId, prevId, nextId){
     var node = document.getElementById(rootId);
-    if (!node || !window.EmblaCarousel) return;
-    var embla = EmblaCarousel(node, { align: 'start', containScroll: 'trimSnaps', dragFree: false, skipSnaps: false });
+    if (!node) return;
+    var cont = node.querySelector('.embla__container');
     var bar = document.getElementById(barId);
-    function paint(){
-      var max = node.scrollWidth - node.clientWidth;
-      var p = max > 0 ? node.scrollLeft / max : 0;
-      p = Math.max(0, Math.min(1, p));
-      bar.style.transform = 'translateX(' + (p * (100 / 26 - 1) * 100) + '%)';
-    }
-    embla.on('scroll', paint).on('resize', paint).on('init', paint);
-    node.addEventListener('scroll', paint, { passive: true });
-    paint();
+    var track = bar ? bar.parentElement : null;
     var prev = document.getElementById(prevId), next = document.getElementById(nextId);
-    if (prev) prev.addEventListener('click', function(){ embla.scrollPrev(); });
-    if (next) next.addEventListener('click', function(){ embla.scrollNext(); });
+    var embla = window.EmblaCarousel
+      ? EmblaCarousel(node, { align: 'start', containScroll: 'trimSnaps', dragFree: false, skipSnaps: false })
+      : null;
+
+    function clamp01(v){ return v < 0 ? 0 : (v > 1 ? 1 : v); }
+    function maxScroll(){ return Math.max(0, node.scrollWidth - node.clientWidth); }
+    function progress(){
+      if (embla) return clamp01(embla.scrollProgress());
+      var m = maxScroll();
+      return m > 0 ? clamp01(node.scrollLeft / m) : 0;
+    }
+    function atStart(){ return embla ? !embla.canScrollPrev() : node.scrollLeft <= 1; }
+    function atEnd(){ return embla ? !embla.canScrollNext() : node.scrollLeft >= maxScroll() - 1; }
+
+    /* the thumb tracks the rail's real position; arrows grey out at the ends */
+    function paint(){
+      var p = progress();
+      if (bar && track){
+        var vis = node.scrollWidth > 0 ? node.clientWidth / node.scrollWidth : 1;
+        var w = Math.max(14, Math.min(100, vis * 100));
+        bar.style.width = w.toFixed(2) + '%';
+        bar.style.transform = 'translateX(' + (p * (100 / w - 1) * 100).toFixed(2) + '%)';
+      }
+      var s0 = atStart(), s1 = atEnd();
+      if (prev){ prev.disabled = s0; prev.setAttribute('aria-disabled', s0 ? 'true' : 'false'); }
+      if (next){ next.disabled = s1; next.setAttribute('aria-disabled', s1 ? 'true' : 'false'); }
+      node.classList.toggle('is-end', s1);
+    }
+
+    function step(dir){
+      if (embla){ dir < 0 ? embla.scrollPrev() : embla.scrollNext(); return; }
+      node.scrollBy({ left: dir * node.clientWidth * 0.8, behavior: 'smooth' });
+    }
+    if (prev) prev.addEventListener('click', function(){ step(-1); });
+    if (next) next.addEventListener('click', function(){ step(1); });
+
+    /* tapping the bar jumps the rail to that point */
+    if (track){
+      track.addEventListener('click', function(e){
+        var r = track.getBoundingClientRect();
+        if (!r.width) return;
+        var ratio = clamp01((e.clientX - r.left) / r.width);
+        if (embla){
+          var snaps = embla.scrollSnapList ? embla.scrollSnapList() : null;
+          if (!snaps || !snaps.length) return;
+          var target = ratio * maxScroll(), idx = 0, best = Infinity;
+          for (var i = 0; i < snaps.length; i++){
+            var d = Math.abs(snaps[i] - target);
+            if (d < best){ best = d; idx = i; }
+          }
+          embla.scrollTo(idx);
+        } else {
+          node.scrollTo({ left: ratio * maxScroll(), behavior: 'smooth' });
+        }
+      });
+    }
+
+    /* a swipe must not open the card it started on */
+    var downX = null, downY = null;
+    node.addEventListener('pointerdown', function(e){ downX = e.clientX; downY = e.clientY; }, { passive: true });
+    node.addEventListener('click', function(e){
+      if (downX === null) return;
+      var moved = Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY);
+      downX = downY = null;
+      if (moved > 10){ e.preventDefault(); e.stopPropagation(); }
+    }, true);
+
+    if (embla){
+      embla.on('init', paint).on('reInit', paint).on('scroll', paint)
+           .on('settle', paint).on('select', paint).on('resize', paint);
+    } else {
+      node.style.overflowX = 'auto';
+      node.addEventListener('scroll', paint, { passive: true });
+      window.addEventListener('resize', paint, { passive: true });
+    }
+    paint();
+    window.addEventListener('load', function(){ if (embla) embla.reInit(); paint(); });
   }
   rail('rail-tt', 'bar-tt', 'prev-tt', 'next-tt');
   rail('rail-ig', 'bar-ig', 'prev-ig', 'next-ig');
