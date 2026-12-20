@@ -269,7 +269,7 @@
   .progress__thumb.is-moving{box-shadow:0 0 0 4px rgba(19,201,240,.13),0 0 18px rgba(19,201,240,.68),0 0 30px rgba(48,114,193,.34)}
   @media (prefers-reduced-motion:reduce){.progress__thumb{transition:none}}
   .progress span.progress__thumb{width:52px;height:52px;border:2px solid rgba(255,255,255,.82);box-shadow:0 6px 20px rgba(19,201,240,.36);background:linear-gradient(135deg,var(--light),var(--cyan))}
-  .progress span.progress__thumb svg{width:30px;height:30px}
+  .progress span.progress__thumb svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:30px;height:30px}
   .progress span.progress__thumb:active{transform:translateY(-50%) scale(.96)}
   .progress span.progress__thumb.is-moving{box-shadow:0 0 0 4px rgba(19,201,240,.15),0 0 20px rgba(19,201,240,.74),0 0 34px rgba(48,114,193,.4)}  .progress span.progress__thumb:not(.is-moving){box-shadow:0 1px 4px rgba(6,9,28,.45)}</style>
 </head>
