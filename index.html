@@ -256,6 +256,18 @@
     .bg i{animation:none !important}
     .pill,.icon,.work,.row,.reel__img,.work__img img,.progress span{transition:none !important}
   }
+
+  /* Brand-mark scrubber handle for the social rails */
+  .railbar{display:block;margin-top:24px}
+  .progress{display:block;width:100%;height:4px;border-radius:99px;background:rgba(255,255,255,.24);position:relative;cursor:pointer;touch-action:none;outline:none}
+  .progress::after{content:"";position:absolute;left:0;right:0;top:50%;height:48px;transform:translateY(-50%)}
+  .progress:focus-visible{outline:2px solid rgba(139,186,238,.8);outline-offset:8px}
+  .progress__thumb{position:absolute;left:0;top:50%;z-index:1;width:44px;height:44px;box-sizing:border-box;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--light),var(--cyan));border:1px solid rgba(255,255,255,.62);box-shadow:0 5px 18px rgba(19,201,240,.3);transform:translateY(-50%);transition:left .16s ease,opacity .2s ease,filter .2s ease;touch-action:none;cursor:grab}
+  .progress__thumb:active{cursor:grabbing;transform:translateY(-50%) scale(.96)}
+  .progress__thumb svg{display:block;width:25px;height:25px;fill:#fff;stroke:none;pointer-events:none}
+  .progress.is-end .progress__thumb{opacity:.42;filter:saturate(.62)}
+  .progress__thumb.is-moving{box-shadow:0 0 0 4px rgba(19,201,240,.13),0 0 18px rgba(19,201,240,.68),0 0 30px rgba(48,114,193,.34)}
+  @media (prefers-reduced-motion:reduce){.progress__thumb{transition:none}}
 </style>
 </head>
 <body>
@@ -480,11 +492,8 @@
 </a>
       </div></div>
       <div class="railbar">
-        <div class="progress"><span id="bar-tt"></span></div>
-        <div class="arrows">
-          <button type="button" id="prev-tt" aria-label="Previous"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#s-mark"/></svg></button>
-          <button type="button" id="next-tt" aria-label="Next"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#s-mark"/></svg></button>
-        </div>
+        <div class="progress" role="slider" tabindex="0" aria-label="TikTok rail position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="bar-tt" class="progress__thumb"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#s-mark"/></svg></span></div>
+        
       </div>
     </div>
   </section>
@@ -558,11 +567,8 @@
 </a>
       </div></div>
       <div class="railbar">
-        <div class="progress"><span id="bar-ig"></span></div>
-        <div class="arrows">
-          <button type="button" id="prev-ig" aria-label="Previous"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#s-mark"/></svg></button>
-          <button type="button" id="next-ig" aria-label="Next"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#s-mark"/></svg></button>
-        </div>
+        <div class="progress" role="slider" tabindex="0" aria-label="Instagram rail position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="bar-ig" class="progress__thumb"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#s-mark"/></svg></span></div>
+        
       </div>
     </div>
   </section>
@@ -763,73 +769,86 @@
   }
 
   /* ---------------- rails ---------------- */
-  function rail(rootId, barId, prevId, nextId){
+  function rail(rootId, barId){
     var node = document.getElementById(rootId);
     if (!node) return;
     var cont = node.querySelector('.embla__container');
-    var bar = document.getElementById(barId);
-    var track = bar ? bar.parentElement : null;
-    var prev = document.getElementById(prevId), next = document.getElementById(nextId);
+    var thumb = document.getElementById(barId);
+    var track = thumb ? thumb.parentElement : null;
     var embla = window.EmblaCarousel
       ? EmblaCarousel(node, { align: 'start', containScroll: 'trimSnaps', dragFree: false, skipSnaps: false })
       : null;
 
     function clamp01(v){ return v < 0 ? 0 : (v > 1 ? 1 : v); }
-    /* Embla translates the container inside an overflow:hidden root, so scrollLeft
-       and scrollWidth never change there; the rail's real state comes from Embla. */
     function maxScroll(){ return Math.max(0, node.scrollWidth - node.clientWidth); }
-    function totalWidth(){
-      var w = cont ? Math.max(cont.scrollWidth, cont.getBoundingClientRect().width) : 0;
-      return w > node.clientWidth ? w : node.scrollWidth;
-    }
     function progress(){
       if (embla) return clamp01(embla.scrollProgress());
       var m = maxScroll();
       return m > 0 ? clamp01(node.scrollLeft / m) : 0;
     }
-    function atStart(){ return embla ? !embla.canScrollPrev() : node.scrollLeft <= 1; }
     function atEnd(){ return embla ? !embla.canScrollNext() : node.scrollLeft >= maxScroll() - 1; }
-
-    /* the thumb tracks the rail's real position; arrows grey out at the ends */
     function paint(){
       var p = progress();
-      if (bar && track){
-        var tw = totalWidth();
-        var vis = tw > 0 ? node.clientWidth / tw : 1;
-        var w = Math.max(14, Math.min(100, vis * 100));
-        bar.style.width = w.toFixed(2) + '%';
-        bar.style.transform = 'translateX(' + (p * (100 / w - 1) * 100).toFixed(2) + '%)';
+      if (track && thumb){
+        var travel = Math.max(0, track.clientWidth - thumb.offsetWidth);
+        thumb.style.left = (p * travel).toFixed(1) + 'px';
+        track.setAttribute('aria-valuenow', String(Math.round(p * 100)));
+        track.classList.toggle('is-end', atEnd());
       }
-      var s0 = atStart(), s1 = atEnd();
-      if (prev){ prev.disabled = s0; prev.setAttribute('aria-disabled', s0 ? 'true' : 'false'); }
-      if (next){ next.disabled = s1; next.setAttribute('aria-disabled', s1 ? 'true' : 'false'); }
-      node.classList.toggle('is-end', s1);
+      node.classList.toggle('is-end', atEnd());
     }
-
-    function step(dir){
-      if (embla){ dir < 0 ? embla.scrollPrev() : embla.scrollNext(); return; }
-      node.scrollBy({ left: dir * node.clientWidth * 0.8, behavior: 'smooth' });
+    function seek(ratio, immediate){
+      ratio = clamp01(ratio);
+      if (embla){
+        var snaps = embla.scrollSnapList ? embla.scrollSnapList() : [];
+        if (snaps.length) embla.scrollTo(Math.round(ratio * (snaps.length - 1)), !!immediate);
+      } else {
+        node.scrollTo({ left: ratio * maxScroll(), behavior: immediate ? 'auto' : 'smooth' });
+      }
     }
-    if (prev) prev.addEventListener('click', function(){ step(-1); });
-    if (next) next.addEventListener('click', function(){ step(1); });
-
-    /* tapping the bar jumps the rail to that point */
+    var dragging = false, grabOffset = 0, motionTimer = null;
+    function motion(active){
+      if (!thumb) return;
+      clearTimeout(motionTimer);
+      if (active) thumb.classList.add('is-moving');
+      motionTimer = setTimeout(function(){ if (!dragging) thumb.classList.remove('is-moving'); }, active ? 180 : 150);
+    }
     if (track){
-      track.addEventListener('click', function(e){
+      function ratioAt(clientX){
         var r = track.getBoundingClientRect();
-        if (!r.width) return;
-        var ratio = clamp01((e.clientX - r.left) / r.width);
-        if (embla){
-          var snaps = embla.scrollSnapList ? embla.scrollSnapList() : null;
-          if (!snaps || !snaps.length) return;
-          embla.scrollTo(Math.round(ratio * (snaps.length - 1)));
-        } else {
-          node.scrollTo({ left: ratio * maxScroll(), behavior: 'smooth' });
+        var travel = Math.max(1, r.width - thumb.offsetWidth);
+        return clamp01((clientX - r.left - grabOffset) / travel);
+      }
+      track.addEventListener('pointerdown', function(e){
+        if (e.button !== undefined && e.button !== 0) return;
+        dragging = true;
+        motion(true);
+        var b = thumb.getBoundingClientRect();
+        grabOffset = e.target === thumb || thumb.contains(e.target) ? e.clientX - b.left : thumb.offsetWidth / 2;
+        if (track.setPointerCapture) track.setPointerCapture(e.pointerId);
+        seek(ratioAt(e.clientX), false);
+        e.preventDefault();
+      });
+      track.addEventListener('pointermove', function(e){
+        if (dragging){ motion(true); seek(ratioAt(e.clientX), true); }
+      });
+      function stopDrag(){ dragging = false; motion(false); }
+      track.addEventListener('pointerup', stopDrag);
+      track.addEventListener('pointercancel', stopDrag);
+      track.addEventListener('lostpointercapture', stopDrag);
+      track.addEventListener('keydown', function(e){
+        var p = progress(), snaps = embla && embla.scrollSnapList ? embla.scrollSnapList() : [];
+        if (e.key === 'Home'){ seek(0, false); e.preventDefault(); }
+        else if (e.key === 'End'){ seek(1, false); e.preventDefault(); }
+        else if (e.key === 'ArrowRight' || e.key === 'ArrowUp'){
+          seek(snaps.length > 1 ? Math.min(1, p + 1 / (snaps.length - 1)) : p + .1, false); e.preventDefault();
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown'){
+          seek(snaps.length > 1 ? Math.max(0, p - 1 / (snaps.length - 1)) : p - .1, false); e.preventDefault();
         }
       });
     }
 
-    /* a swipe must not open the card it started on */
+    /* A swipe must not open the card it started on. */
     var downX = null, downY = null;
     node.addEventListener('pointerdown', function(e){ downX = e.clientX; downY = e.clientY; }, { passive: true });
     node.addEventListener('click', function(e){
@@ -838,20 +857,19 @@
       downX = downY = null;
       if (moved > 10){ e.preventDefault(); e.stopPropagation(); }
     }, true);
-
     if (embla){
-      embla.on('init', paint).on('reInit', paint).on('scroll', paint)
-           .on('settle', paint).on('select', paint).on('resize', paint);
+      embla.on('init', paint).on('reInit', paint).on('scroll', function(){ motion(true); paint(); })
+           .on('settle', function(){ paint(); motion(false); }).on('select', paint).on('resize', paint);
     } else {
       node.style.overflowX = 'auto';
-      node.addEventListener('scroll', paint, { passive: true });
+      node.addEventListener('scroll', function(){ motion(true); paint(); }, { passive: true });
       window.addEventListener('resize', paint, { passive: true });
     }
     paint();
     window.addEventListener('load', function(){ if (embla) embla.reInit(); paint(); });
   }
-  rail('rail-tt', 'bar-tt', 'prev-tt', 'next-tt');
-  rail('rail-ig', 'bar-ig', 'prev-ig', 'next-ig');
+  rail('rail-tt', 'bar-tt');
+  rail('rail-ig', 'bar-ig');
 
   /* ---------------- hold-to-start gate ---------------- */
   var avatar = document.querySelector('.avatar');
