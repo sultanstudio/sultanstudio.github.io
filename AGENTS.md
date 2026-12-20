@@ -120,3 +120,59 @@ control only appears on `(hover:hover)` it does not exist for most visitors.
    interactive parts actually work rather than just render.
 3. Commit to `main` with a message that says what changed, and verify the live
    page after the deploy.
+
+## Added 2026-12-20 with the SEO / conversion pass
+
+The page is still one static document, but the weight moved out of it:
+
+- `img/` - the 61 covers, avatars and textures that used to be base64 inside
+  `index.html` (1.74 MB of HTML -> about 120 KB). Keep new images as files in
+  `img/`, never inlined.
+- `fonts/` - the three woff2 files that used to be inlined in `styles.css`
+  (150 KB -> about 25 KB). They are preloaded in `<head>`.
+- `sitemap.xml`, `robots.txt` - keep them in sync with the canonical URL.
+- `googlee86f9b8a71b88050.html` - Google Search Console verification file for
+  the `https://sultanstudio.github.io/` property. Do not delete it.
+- The `google-site-verification` meta tag in `<head>` verifies the same
+  property; it also has to stay.
+
+### Sections added
+
+`services` (three packages plus the four-step process), `contact` (WhatsApp,
+email and a form), `reviews` (hidden - see below), plus a case-study sheet
+opened from every Featured work card.
+
+### Case studies
+
+Each Featured work card carries `data-case="<slug>"`. The copy for each slug
+lives in the `CASES` object in the last `<script>` in `index.html`: a kicker,
+a "What I made" list and a short note, in English (`k`, `m`, `n`) and Arabic
+(`ka`, `ma`, `na`). The card's own title, cover and Behance link are read from
+the card, so do not repeat them in `CASES`.
+
+The notes describe what is visible in the work. Do not add outcome or result
+claims unless the client confirmed them; if a project gets a real result line,
+add `r` / `ra` and render it next to the note.
+
+### Arabic / English
+
+`[data-i18n="key"]` marks every translatable node. English is the markup
+itself (stored in `data-en-html` at boot); Arabic strings live in the `AR`
+object in the same script. Add a key in both places. The toggle sets
+`lang`/`dir` on `<html>`, remembers the choice in `localStorage`, and Arabic
+uses a system Arabic font stack because the inlined fonts have no Arabic
+glyphs.
+
+### Contact form
+
+A native form that posts into a hidden iframe on a Google Form owned by
+sultandahom@gmail.com (published to anyone with the link, email notifications
+on). The entry IDs in the `name="entry.*"` attributes belong to that form; if
+the form is ever rebuilt, update them. There is no backend and no third-party
+script.
+
+### Reviews
+
+`#reviews` has the `hidden` attribute and must stay hidden until there are
+real client quotes or screenshots. The comment above it shows the two markup
+shapes (text review, screenshot review). Never write a testimonial.
