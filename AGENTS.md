@@ -7,11 +7,15 @@ not break, and the design rules any new UI in this repo has to follow.
 
 A single static page, built by hand, deployed straight from `main`.
 
-- Everything lives in `index.html`: one `<style>` block, four inline `<script>`
-  blocks, 61 inlined images (51 webp, 9 jpeg, 1 png) and 3 inlined woff2 fonts.
-  Embla Carousel is vendored inside the page, not loaded from a CDN. The page
-  makes no external requests; the only outbound URLs are the profile and
-  project links.
+- Two hand-written files plus one vendored library: `index.html` (markup and the
+  inline scripts), `styles.css` (all styling, tokens at the top) and
+  `vendor/motion.js` (the Motion One bundle that drives the reveals). Embla
+  Carousel is still vendored inside `index.html`. The page makes no external
+  requests: fonts, images and both scripts are same-origin or inlined, and the
+  only outbound URLs are the profile and project links.
+- Weight: `index.html` is about 1.74 MB, almost all of it 61 inlined images
+  (51 webp, 9 jpeg, 1 png) plus 3 inlined woff2 fonts; `styles.css` is about
+  150 KB, most of that the same fonts.
 - No build step. No `package.json`, no npm, no bundler, no framework. No React,
   no Next.js, no Tailwind, no shadcn/ui. Editing the HTML is the whole workflow.
 - Deploy: push to `main` -> GitHub Pages at https://sultanstudio.github.io/
@@ -108,8 +112,10 @@ control only appears on `(hover:hover)` it does not exist for most visitors.
 
 ## Making a change
 
-1. Edit `index.html` directly. Keep the file self-contained: no new external
-   requests unless there is a real reason.
+1. Markup and scripts go in `index.html`, styling in `styles.css`. Keep the page
+   self-contained: no new external requests unless there is a real reason.
+   Colour, spacing, type and motion values live as custom properties in
+   `styles.css` `:root` - read from those rather than pasting new literals.
 2. Check desktop (1280) and phone (390) widths before pushing, and check the
    interactive parts actually work rather than just render.
 3. Commit to `main` with a message that says what changed, and verify the live
