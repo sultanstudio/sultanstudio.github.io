@@ -263,3 +263,12 @@ body.has-cursor,body.has-cursor a,body.has-cursor button{cursor:none}
   *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
   .reveal{opacity:1 !important;transform:none !important}
 }
+
+/* ---------- motion layer ---------- */
+.w{display:inline-block;overflow:hidden;padding-bottom:.16em;margin-bottom:-.16em;vertical-align:top}
+.wi{display:inline-block;will-change:transform}
+.tile,.card{transform-style:preserve-3d}
+.cursor{will-change:transform}
+@media (prefers-reduced-motion:reduce){
+  .w{padding-bottom:0;margin-bottom:0;overflow:visible}
+}
